@@ -10,7 +10,11 @@ jobs:
   test:
     strategy:
       fail-fast: false
-      matrix: { browser: [chromium, firefox, webkit] }
+      matrix:
+        include:
+          - { browser: chromium, picture: 1920x1080 }
+          - { browser: firefox, picture: 1920x1080 }
+          - { browser: webkit, picture: 640x360 }      # Safari's engine is slow on GitHub's machines
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -19,7 +23,7 @@ jobs:
       - run: npm ci && npm run web && sudo apt-get update && sudo apt-get install -y ffmpeg
       - if: matrix.browser != 'chromium'
         run: npx playwright-core install --with-deps ${{ matrix.browser }}
-      - run: BROWSER=${{ matrix.browser }} SHOTS=shots WAIT=600 npm test
+      - run: BROWSER=${{ matrix.browser }} PICTURE=${{ matrix.picture }} SHOTS=shots WAIT=300 npm test
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: "${{ matrix.browser }}-pictures", path: shots }

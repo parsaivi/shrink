@@ -1,7 +1,7 @@
 // Clicks through Shrink the way a person does, then checks the saved file.
 //   node ui.mjs web                         the web page, in the installed Chrome (BROWSER=firefox|webkit to change)
 //   node ui.mjs desktop <program> [args]    the Windows or Ubuntu app
-// FILES="a.mkv|b.mkv" uses other videos. LIMIT=2 MINUTES=0.5 SHOTS=folder
+// FILES="a.mkv|b.mkv" uses other videos. LIMIT=2 MINUTES=0.5 SHOTS=folder PICTURE=640x360
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path';
 import * as pw from 'playwright-core';
@@ -15,7 +15,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 function testVideos() {
   return [['one', 'mkv', 15, 440], ["it's two", 'mp4', 12, 660]].map(([name, ext, seconds, tone]) => {
     const file = path.join(dir, `${name}.${ext}`);
-    execFileSync(tool('ffmpeg'), ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=s=1920x1080:r=60:d=${seconds}`, '-f', 'lavfi', '-i', `sine=f=${tone}:r=${ext === 'mp4' ? 44100 : 48000}:d=${seconds}`,
+    execFileSync(tool('ffmpeg'), ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=s=${process.env.PICTURE ?? '1920x1080'}:r=60:d=${seconds}`, '-f', 'lavfi', '-i', `sine=f=${tone}:r=${ext === 'mp4' ? 44100 : 48000}:d=${seconds}`,
       '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', file]);
     return file;
   });
