@@ -72,7 +72,7 @@ video { position: absolute; width: 100%; height: 100%; object-fit: contain; }
 .playing #play span { display: none; }
 
 #edit { display: grid; gap: 16px; }
-#clips { display: grid; gap: 14px; max-height: 214px; overflow-y: auto; padding: 4px 2px; }
+#clips { display: grid; gap: 14px; max-height: 240px; overflow: hidden auto; padding: 4px 8px; margin: 0 -8px; }
 .track { position: relative; height: 56px; margin: 0 var(--grip); touch-action: none; }
 .film { position: absolute; inset: 0; display: flex; background: var(--control); overflow: hidden; }
 .film > * { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; }

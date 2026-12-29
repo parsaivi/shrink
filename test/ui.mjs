@@ -59,6 +59,8 @@ if (minutes) await page.fill('#minutes', String(minutes));
 const t0 = Date.now();
 await page.waitForFunction(() => !/Checking/.test(document.querySelector('#message').textContent)).catch(() => fail('the size check did not finish'));
 const checked = (Date.now() - t0) / 1000, message = await page.textContent('#message'), now = await page.textContent('#now');
+const room = await page.evaluate(() => { const c = document.querySelector('#clips'); return [c.scrollWidth - c.clientWidth, c.scrollHeight - c.clientHeight, document.documentElement.scrollWidth - innerWidth]; });
+if (files.length < 3 && room.some(x => x > 0)) await fail(`something needs a scrollbar: ${room}`);
 await page.click('#play'); await page.waitForTimeout(1200);
 const moved = await page.evaluate(() => { const v = document.querySelector('video'); return { t: v.currentTime, w: v.videoWidth, playing: document.body.classList.contains('playing') }; });
 await page.click('#play');

@@ -88,5 +88,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with: { path: files }
-      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Shrink ${GITHUB_REF_NAME#v}" --generate-notes files/mac/Shrink-mac.zip files/windows/Shrink-windows.exe files/ubuntu/Shrink-ubuntu.deb
+      - name: Create the release with a link to each app
         env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          files="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          cat > notes.md <<END
+          | | Download | Needs |
+          |---|---|---|
+          | Mac | [Shrink-mac.zip]($files/Shrink-mac.zip) | macOS 15 or later, Apple silicon (M1 or newer) |
+          | Windows | [Shrink-windows.exe]($files/Shrink-windows.exe) | Windows 10 or later, 64-bit |
+          | Ubuntu | [Shrink-ubuntu.deb]($files/Shrink-ubuntu.deb) | Ubuntu 22.04 or later, 64-bit |
+
+          Or [use it in your browser](https://parsaivi.github.io/shrink/), with nothing to install.
+
+          Your computer warns you the first time you open the app. [How to open it](https://github.com/$GITHUB_REPOSITORY#opening-it-the-first-time).
+          END
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Shrink ${GITHUB_REF_NAME#v}" --notes-file notes.md \
+            files/mac/Shrink-mac.zip files/windows/Shrink-windows.exe files/ubuntu/Shrink-ubuntu.deb
