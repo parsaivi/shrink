@@ -2,7 +2,7 @@
 # Builds Shrink.app in this folder. With --release it also packs ffmpeg inside and makes dist/Shrink-mac.zip.
 set -euo pipefail
 cd "$(dirname "$0")"
-version=${VERSION:-1.0.0}
+version=${VERSION:-1.0.1}
 swift build -c release
 app=Shrink.app
 rm -rf "$app"
