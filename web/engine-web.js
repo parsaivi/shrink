@@ -11,16 +11,21 @@ const LANES = phone ? 2 : Math.max(2, Math.min(memory > 8 ? 8 : memory === 8 ? 5
 let nextId = 1, core;
 
 export const supported = async () => typeof WebAssembly === 'object' && typeof Worker === 'function';
-export const warm = () => core ??= fetch('vendor/ffmpeg-core.wasm').then(a => {
-  if (!a.ok) throw new Error('Part of the page did not load. Check your connection and reload.');
-  return WebAssembly.compileStreaming(a);
-}).catch(e => { core = null; throw e; });
+// Loads ffmpeg once and keeps it in memory, so starting a worker needs no connection.
+export const warm = () => core ??= (async () => {
+  try {
+    const get = async file => { const a = await fetch(file); if (!a.ok) throw new Error(file); return a; };
+    const [module, ...scripts] = await Promise.all([get('vendor/ffmpeg-core.wasm').then(a => WebAssembly.compileStreaming(a)),
+      ...['vendor/ffmpeg-core.js', 'worker.js'].map(f => get(f).then(a => a.text()))]);
+    return { module, script: URL.createObjectURL(new Blob([scripts.join('\n')], { type: 'text/javascript' })) };
+  } catch (e) { core = null; console.error(e); throw new Error('Part of this page did not load. Check your connection and try again.'); }
+})();
 
 // MARK: Running ffmpeg
 
 let busy = 0; const queue = [];
 async function ffmpeg({ from = [], put = [], run, get = [], signal, onTime, onStep }) {
-  const module = await warm();
+  const { module, script } = await warm();
   signal?.throwIfAborted();
   if (busy >= LANES) await new Promise(go => queue.push(go)); else busy++;
   let worker, stop;
@@ -28,7 +33,7 @@ async function ffmpeg({ from = [], put = [], run, get = [], signal, onTime, onSt
     signal?.throwIfAborted();
     return await new Promise((done, fail) => {
       stop = () => fail(signal.reason); signal?.addEventListener('abort', stop);
-      worker = new Worker('worker.js');
+      worker = new Worker(script);
       worker.onerror = e => fail(new Error(e.message || 'The page ran out of memory. Close other tabs, or use the app.'));
       worker.onmessage = ({ data }) => {
         if (data.error) fail(new Error(data.error)); else if (data.files) done(data.files);

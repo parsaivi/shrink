@@ -25,14 +25,16 @@ const files = process.env.FILES?.split('|') ?? testVideos();
 let page, close;
 if (kind === 'web') {
   const root = path.join(here, '../web'), types = { js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', html: 'text/html', png: 'image/png', wasm: 'application/wasm' };
+  const asked = {};
   const server = http.createServer((q, a) => {
+    asked[q.url] = (asked[q.url] ?? 0) + 1;
     const f = path.join(root, q.url === '/' ? 'index.html' : decodeURIComponent(q.url));
     fs.readFile(f, (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': types[f.split('.').pop()] ?? 'text/plain' }); a.end(d); });
   }).listen(0);
   const name = process.env.BROWSER ?? 'chromium';
   const browser = await pw[name].launch(name === 'chromium' ? { channel: 'chrome' } : {});
   page = await browser.newPage({ viewport: { width: 1000, height: 820 }, colorScheme: process.env.SCHEME ?? 'light' });
-  close = () => { server.close(); return browser.close(); };
+  close = async () => { server.close(); await browser.close(); return Object.entries(asked).filter(([f, n]) => n > 1 && !f.endsWith('.png')).map(([f]) => f); };
   page.on('console', m => console.log('  page:', m.text())); page.on('pageerror', e => console.log('  page error:', e.message));
   await page.addInitScript(() => { globalThis.SHRINK_LOG = true; });
   await page.goto(`http://localhost:${server.address().port}/`);
@@ -87,5 +89,7 @@ if (Math.abs(info.format.duration - wanted) > 1) await fail(`${info.format.durat
 if (!a) await fail('no sound');
 const plays = kind !== 'web' || !process.env.BROWSER || process.env.BROWSER === 'chromium';   // the test builds of the others lack H.264
 if (plays && !(moved.playing && moved.t > 0.3 && moved.w)) await fail('the video did not play');
-await close(); fs.rmSync(dir, { recursive: true, force: true });
+const again = await close();
+if (again?.length) { console.error('FAILED: the page loaded these more than once, which is slow on a real connection:', again.join(', ')); process.exit(1); }
+fs.rmSync(dir, { recursive: true, force: true });
 console.log('PASSED', kind);

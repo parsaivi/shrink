@@ -1,12 +1,12 @@
 // Runs a few ffmpeg commands on their own thread, then stops. One worker per job keeps memory in check.
-importScripts('vendor/ffmpeg-core.js');
+// The page puts this file after vendor/ffmpeg-core.js and starts workers from the two together.
 onmessage = async ({ data: { module, sources, put, run, get } }) => {
   const log = [];
   try {
-    const core = await createFFmpegCore({
-      mainScriptUrlOrBlob: `${location.href}#${btoa(JSON.stringify({ wasmURL: 'vendor/ffmpeg-core.wasm', workerURL: '' }))}`,
-      instantiateWasm: (imports, ready) => { WebAssembly.instantiate(module, imports).then(i => ready(i, module)); return {}; },
-    });
+    // Left alone, this build of ffmpeg downloads all 35 MB again for every worker. Hand it the copy the page already has.
+    self.fetch = async () => null;
+    WebAssembly.instantiateStreaming = async (_, imports) => ({ module, instance: await WebAssembly.instantiate(module, imports) });
+    const core = await createFFmpegCore({ mainScriptUrlOrBlob: `${location.href}#${btoa(JSON.stringify({ wasmURL: '', workerURL: '' }))}` });
     core.setLogger(m => log.push(m.message));
     core.setProgress(p => postMessage({ time: p.time / 1e6 }));
     core.FS.mkdir('/in');
