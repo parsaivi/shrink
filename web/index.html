@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shrink: make a video smaller</title>
+<meta name="description" content="Drop in a video, pick a size, save. Works in your browser. Your video is not uploaded.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: file:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="empty">
+
+<input id="picker" type="file" accept="video/*,.mkv,.webm,.mov,.mp4,.avi,.ts" multiple hidden>
+
+<main id="empty">
+  <h1 class="name">Shrink</h1>
+  <div class="strip" id="dropzone">
+    <span class="grip left" aria-hidden="true"></span>
+    <div class="inside">
+      <p class="big">Drop a video here</p>
+      <p class="quiet">Drop two or more to join them.</p>
+      <button class="main" id="choose">Choose a video…</button>
+      <p class="quiet" id="opening" role="status"></p>
+    </div>
+    <span class="grip right" aria-hidden="true"></span>
+  </div>
+  <footer id="web-only" hidden>
+    <p>Your video stays on this computer. Nothing is uploaded.</p>
+    <p id="apps">Get the app:
+      <a href="https://github.com/parsaivi/shrink/releases/latest/download/Shrink-mac.zip">Mac</a>
+      <a href="https://github.com/parsaivi/shrink/releases/latest/download/Shrink-windows.exe">Windows</a>
+      <a href="https://github.com/parsaivi/shrink/releases/latest/download/Shrink-ubuntu.deb">Ubuntu</a>
+    </p>
+    <p><a href="https://github.com/parsaivi/shrink#opening-it-the-first-time">Opening the app the first time</a> <a href="https://github.com/parsaivi/shrink">Source code</a></p>
+  </footer>
+</main>
+
+<main id="editor" hidden>
+  <div class="preview" id="preview">
+    <video id="video" playsinline preload="auto"></video>
+    <button id="play" aria-label="Play"><span></span></button>
+  </div>
+
+  <div id="edit">
+    <div id="clips"></div>
+    <section>
+      <h2>Make it less than</h2>
+      <div class="sizes" id="sizes" role="radiogroup" aria-label="Size">
+        <button role="radio" data-mb="10">10 MB</button>
+        <button role="radio" data-mb="20">20 MB</button>
+        <button role="radio" data-mb="50">50 MB</button>
+        <label class="other" data-mb="other"><span>Other…</span><input id="custom" inputmode="decimal" aria-label="Size in MB"><span class="unit">MB</span></label>
+        <button role="radio" data-mb="0">Don’t shrink</button>
+      </div>
+    </section>
+    <div class="speed">
+      <label><input type="checkbox" id="speedup"> <b>Speed it up to be less than</b></label>
+      <input type="number" id="minutes" min="0.5" max="600" step="1" aria-label="Minutes"> <span>minutes</span>
+      <span class="quiet end" id="faster"></span>
+    </div>
+    <div class="bar">
+      <div><p id="now"></p><p class="quiet" id="message" role="status"></p></div>
+      <button id="add">Add a video…</button>
+      <button class="main" id="save">Save</button>
+    </div>
+  </div>
+
+  <div id="saving" class="bar" hidden>
+    <div><p><b id="percent" role="status"></b></p><progress id="progress" max="1" value="0"></progress><p class="quiet" id="left"></p></div>
+    <button id="cancel">Cancel</button>
+  </div>
+
+  <div id="done" class="bar" hidden>
+    <div><p class="big" id="saved" role="status"></p><p class="quiet" id="where"></p></div>
+    <button id="back">Back</button>
+    <button id="new">New video</button>
+    <a class="button main" id="download" hidden>Download again</a>
+    <button class="main" id="reveal" hidden>Show in folder</button>
+  </div>
+</main>
+
+<dialog id="problem"><h2>That didn’t work</h2><p id="problem-text"></p><form method="dialog"><button class="main">OK</button></form></dialog>
+
+<template id="clip">
+  <div class="clip">
+    <div class="track">
+      <div class="film"></div>
+      <div class="shade before"></div><div class="shade after"></div>
+      <div class="frame"></div>
+      <div class="playhead"></div>
+      <span class="grip left" role="slider" tabindex="0" aria-label="Start"></span>
+      <span class="grip right" role="slider" tabindex="0" aria-label="End"></span>
+    </div>
+    <div class="times">
+      <input class="start" aria-label="Start time" title="You can type a time, like 7:37">
+      <span class="title"><span></span><button class="remove" aria-label="Remove this video" title="Remove this video">×</button></span>
+      <input class="end" aria-label="End time" title="You can type a time, like 7:37">
+    </div>
+  </div>
+</template>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

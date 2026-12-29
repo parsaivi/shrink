@@ -1,0 +1,92 @@
+name: Apps
+# Builds the three apps, installs each one and clicks through it. A tag like v1.0.0 also publishes them.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./make-app.sh --release
+      - name: Unpack the download and shrink a video with it
+        run: |
+          ditto -x -k dist/Shrink-mac.zip "$RUNNER_TEMP/unpacked"
+          app="$RUNNER_TEMP/unpacked/Shrink.app/Contents"
+          codesign --verify --deep "$RUNNER_TEMP/unpacked/Shrink.app"
+          cd "$RUNNER_TEMP"
+          "$app/Helpers/ffmpeg" -v error -f lavfi -i testsrc2=s=1920x1080:r=60:d=20 -f lavfi -i sine=d=20 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac "a test.mkv"
+          "$app/MacOS/Shrink" --cli 1 "a test.mkv@2-14" "a test.mkv@5-" | tee result.txt
+          grep -q '^OK' result.txt
+          test "$(stat -f %z "a test (under 1 MB).mp4")" -le 1000000
+      - uses: actions/upload-artifact@v7
+        with: { name: mac, path: dist/Shrink-mac.zip, if-no-files-found: error }
+
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci && cd desktop && npm ci && npm run build
+      - name: Install it
+        shell: pwsh
+        run: Start-Process -Wait desktop/dist/Shrink-windows.exe -ArgumentList /S
+      - name: Click through the installed app
+        run: FFMPEG_DIR="$PWD/desktop/ffmpeg/bin" SHOTS=shots WAIT=300 node test/ui.mjs desktop "$LOCALAPPDATA/Programs/shrink/Shrink.exe"
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: desktop/dist/Shrink-windows.exe, if-no-files-found: error }
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: windows-pictures, path: shots }
+
+  ubuntu:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: cd desktop && npm ci && npm run build
+      - uses: actions/upload-artifact@v7
+        with: { name: ubuntu, path: desktop/dist/Shrink-ubuntu.deb, if-no-files-found: error }
+
+  ubuntu-test:
+    needs: ubuntu
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-22.04, ubuntu-24.04] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
+        with: { name: ubuntu }
+      - run: sudo apt-get update && sudo apt-get install -y ./Shrink-ubuntu.deb xvfb && npm ci
+      - name: It starts and stays open
+        run: |
+          code=0; xvfb-run -a timeout 12 shrink || code=$?
+          test $code = 124
+      - name: Click through the installed app
+        run: |
+          export FFMPEG_DIR=/opt/Shrink/resources/ffmpeg/bin LD_LIBRARY_PATH=/opt/Shrink/resources/ffmpeg/lib
+          SHOTS=shots WAIT=300 xvfb-run -a -s "-screen 0 1280x1024x24" node test/ui.mjs desktop /opt/Shrink/shrink
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "${{ matrix.os }}-pictures", path: shots }
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, windows, ubuntu-test]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: files }
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Shrink ${GITHUB_REF_NAME#v}" --generate-notes files/mac/Shrink-mac.zip files/windows/Shrink-windows.exe files/ubuntu/Shrink-ubuntu.deb
+        env: { GH_TOKEN: "${{ github.token }}" }

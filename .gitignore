@@ -1,0 +1,11 @@
+.build/
+Shrink.app/
+.build-snap/
+node_modules/
+web/vendor/
+desktop/ui/
+desktop/ffmpeg/
+desktop/dist/
+.DS_Store
+desktop/icon.png
+/dist/

@@ -1,0 +1,29 @@
+{
+  "name": "shrink",
+  "productName": "Shrink",
+  "version": "1.0.0",
+  "description": "Drop in a video, pick a size, save",
+  "homepage": "https://github.com/parsaivi/shrink",
+  "author": "Parsa Malekian <parsaivi@users.noreply.github.com>",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "prepare-app": "node prepare.mjs",
+    "start": "node prepare.mjs && electron .",
+    "build": "node prepare.mjs && electron-builder --publish never"
+  },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "io.github.parsaivi.shrink",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "engine.js", "preload.cjs", "icon.png", "ui/**"],
+    "extraResources": [{ "from": "ffmpeg", "to": "ffmpeg" }],
+    "electronLanguages": ["en-US"],
+    "win": { "target": "nsis", "icon": "icon.png" },
+    "nsis": { "artifactName": "Shrink-windows.exe" },
+    "linux": { "target": "deb", "category": "AudioVideo", "icon": "icon.png", "executableName": "shrink" },
+    "deb": { "artifactName": "Shrink-ubuntu.deb" }
+  }
+}

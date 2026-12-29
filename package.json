@@ -1,0 +1,11 @@
+{
+  "name": "shrink-dev",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "web": "node web/get-ffmpeg.mjs",
+    "test": "node test/ui.mjs web"
+  },
+  "dependencies": { "@ffmpeg/core": "0.13.0" },
+  "devDependencies": { "playwright-core": "^1.50.0" }
+}

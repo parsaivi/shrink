@@ -1,0 +1,40 @@
+name: Web page
+# Clicks through the page in three browsers, then puts it on GitHub Pages.
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "test/**", "package*.json", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix: { browser: [chromium, firefox, webkit] }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci && npm run web && sudo apt-get update && sudo apt-get install -y ffmpeg
+      - if: matrix.browser != 'chromium'
+        run: npx playwright-core install --with-deps ${{ matrix.browser }}
+      - run: BROWSER=${{ matrix.browser }} SHOTS=shots WAIT=600 npm test
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "${{ matrix.browser }}-pictures", path: shots }
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.page.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci && npm run web
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: web }
+      - id: page
+        uses: actions/deploy-pages@v5
